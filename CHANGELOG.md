@@ -3,6 +3,32 @@
 Todas as mudanças notáveis deste módulo são documentadas aqui.
 O formato segue, livremente, [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [1.2.1] - 2026-08-25
+
+### Corrigido
+
+- A busca por fontes no ator só considerava efeitos marcados com
+  `flags.tormenta20.onuse`, então bônus de duração que o jogador
+  liga/desliga manualmente (ex.: um poder ativado por uma ação específica,
+  válido "até o fim do turno", sem passar pelo fluxo de seleção de
+  aprimoramentos do uso do item) nunca eram detectados. Agora **todos** os
+  efeitos aplicáveis do ator entram como candidatos; a distinção "on use vs.
+  permanente" só é usada para decidir *como* confirmar que o efeito contou
+  para aquela rolagem (registro de uso vs. estar habilitado agora), não mais
+  para decidir se ele é considerado.
+
+### Importante
+
+- O tooltip mostra as fontes que o **módulo consegue detectar** a partir
+  dos Active Effects existentes. Ele não recalcula nem substitui o valor
+  final da rolagem — esse valor é sempre o que o próprio sistema Tormenta20
+  calculou (`itemData.criticoM`/`criticoX`). Se uma fonte aparecer no
+  tooltip mas o valor final da margem/multiplicador não refletir o ajuste
+  dela, isso indica que o **sistema** não aplicou aquele efeito a essa
+  rolagem específica (por exemplo, por causa de como as flags do efeito —
+  `attack`/`self`/`onuse` — estão configuradas para aquela arma) — não é algo
+  que este módulo controla ou deveria tentar corrigir.
+
 ## [1.2.0] - 2026-08-25
 
 ### Corrigido

@@ -34,8 +34,12 @@
  *  efeitos aplicáveis do ATOR, não só da arma.
  *
  * Portanto, uma fonte só é listada se:
- *   (a) NÃO for um efeito "on use" e não estiver desabilitada (bônus
- *       permanente e sempre ativo), OU
+ *   (a) NÃO for um efeito "on use" e estiver habilitada agora (!disabled) —
+ *       cobre tanto bônus permanentes quanto efeitos de duração que o
+ *       jogador liga/desliga manualmente (ex.: um poder que dá +2 na
+ *       margem até o fim do turno, ativado ao usar uma ação específica),
+ *       seja na arma ou no ator (inclusive efeitos transferidos de outros
+ *       itens, como poderes e talentos), OU
  *   (b) FOR um efeito "on use" e aparecer em `onUseEffects` desta mensagem
  *       (ou seja, foi de fato aplicado nesta rolagem específica).
  *
@@ -192,6 +196,18 @@ function changeMatchesStat(changeKey, statKey) {
  * Monta a lista de fontes (nome + valor) que afetam a chave indicada
  * ("criticoM" ou "criticoX") NESTA rolagem específica.
  *
+ * Candidatos: todos os Active Effects da própria arma + todos os efeitos
+ * aplicáveis do ator (inclusive transferidos de outros itens, como poderes
+ * e talentos). Cada candidato só é considerado "fonte" desta rolagem se:
+ *   - NÃO for um efeito "on use" (flags.tormenta20.onuse) e estiver
+ *     habilitado agora (!disabled) — cobre bônus permanentes e também
+ *     efeitos de duração que o jogador liga/desliga manualmente (ex.:
+ *     "Tiro de Abate", ativado ao usar a ação Mirar e válido até o fim do
+ *     turno); OU
+ *   - FOR um efeito "on use" e aparecer em `onUseEffects` desta mensagem
+ *     (ou seja, o sistema registrou que foi de fato aplicado nesta
+ *     rolagem).
+ *
  * @param {Item} item                Item vivo (a arma) usado no ataque
  * @param {string[]} appliedNames    Descrições dos aprimoramentos/efeitos
  *                                   que o próprio sistema registrou como
@@ -208,7 +224,6 @@ function getSourcesFor(item, appliedNames, statKey) {
 		candidates.set(ef.uuid ?? ef.id ?? ef.name, ef);
 	}
 	for (const ef of getApplicableActorEffects(item.actor)) {
-		if (!ef.flags?.tormenta20?.onuse) continue; // efeitos genéricos do ator não são o foco aqui
 		candidates.set(ef.uuid ?? ef.id ?? ef.name, ef);
 	}
 

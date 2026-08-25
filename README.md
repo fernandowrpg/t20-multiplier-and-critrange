@@ -67,21 +67,32 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
   rolagem original.
 - Para o tooltip de fontes, o módulo resolve o item "vivo" a partir dos
   atributos `data-actor-id`/`data-item-id` já presentes no card, e monta a
-  lista de fontes a partir de dois grupos de Active Effects:
-  1. **Efeitos permanentes** (sem a flag `tormenta20.onuse`) que estão
-     ativos (`disabled: false`) na própria arma.
-  2. **Efeitos "on use"** — da arma e de poderes/talentos do ator,
-     incluindo os transferidos via Active Effect (`transfer: true`) — que
-     o próprio sistema já registrou como aplicados **naquela rolagem
-     específica**, lendo `message.flags.tormenta20.onUseEffects`.
-  O segundo grupo é necessário porque a maioria dos bônus de crítico do
-  conteúdo oficial (armas mágicas, poderes como Crítico Brutal) usa o
-  padrão "on use": o Active Effect fica com `disabled: true` guardado e só
-  vale para uma rolagem quando o sistema registra que foi aplicado naquele
-  uso específico — olhar só `!disabled` no efeito não captura isso.
+  lista de fontes juntando os Active Effects da própria arma com todos os
+  efeitos aplicáveis do ator (inclusive transferidos de poderes/talentos).
+  Um efeito só conta como fonte desta rolagem se:
+  1. **Não for "on use"** (sem a flag `tormenta20.onuse`) **e estiver
+     habilitado agora** (`disabled: false`) — cobre bônus permanentes e
+     também efeitos de duração que o jogador liga/desliga manualmente
+     (ex.: um poder ativado por uma ação específica, válido até o fim do
+     turno); OU
+  2. **For "on use"** e aparecer em `message.flags.tormenta20.onUseEffects`
+     — ou seja, o próprio sistema registrou que foi aplicado **nesta
+     rolagem específica** (a maioria dos bônus de crítico do conteúdo
+     oficial, como armas mágicas e poderes tipo Crítico Brutal, funciona
+     assim: o efeito fica com `disabled: true` guardado e só vale quando
+     selecionado para aquele uso).
   Em ambos os casos, o change do efeito precisa ter como alvo `criticoM`/
   `criticoX` (convenção interna do T20) ou `system.criticoM`/
   `system.criticoX` (efeito criado pelo editor padrão do Foundry).
+
+> **O tooltip mostra o que o módulo detecta, não recalcula a rolagem.** O
+> número final de margem/multiplicador exibido é sempre o que o próprio
+> sistema Tormenta20 calculou para aquela rolagem. Se uma fonte aparecer no
+> tooltip mas o valor final não refletir o ajuste dela, o efeito existe mas
+> **o sistema não o aplicou àquela rolagem** — geralmente porque as flags do
+> efeito (`attack`/`self`/`onuse`) não combinam com o contexto daquela arma
+> específica. Isso é uma configuração do efeito/poder em si, não algo que
+> este módulo controla.
 
 ## Publicando uma nova versão (para o mantenedor)
 
