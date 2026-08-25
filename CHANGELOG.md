@@ -3,6 +3,29 @@
 Todas as mudanças notáveis deste módulo são documentadas aqui.
 O formato segue, livremente, [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [1.3.0] - 2026-08-25
+
+### Corrigido
+
+- Efeitos "on use" criados direto na aba **Efeitos de Uso** do ator (não
+  dentro de um item de poder), como um poder de "+2 de Margem em criaturas
+  desprevenidas" com "Aplicar Sempre" ligado, podiam não aparecer no
+  tooltip mesmo estando corretamente configurados e realmente afetando a
+  rolagem. Causa: a detecção dependia de casar o nome do efeito com o texto
+  gravado em `message.flags.tormenta20.onUseEffects` — mas, para efeitos
+  que vivem direto no ator, o sistema monta esse texto a partir de
+  `ActiveEffect#sourceName`, que nem sempre corresponde ao nome do efeito.
+- Agora a detecção replica diretamente a mesma checagem que o sistema faz
+  no fluxo de "uso rápido" (o caminho usado na grande maioria das
+  rolagens, sem abrir o diálogo de configuração): um efeito "on use" conta
+  como fonte se **combina com o contexto de ataque desta arma** (flag
+  "Ataque", ou "Próprio Item" estando anexado a ela, ou "Itens Específico"
+  preenchido) **e** está com **"Aplicar Sempre" ligado**. O casamento de
+  nome contra `onUseEffects` continua existindo como reforço adicional,
+  para pegar efeitos que vêm desabilitados por padrão (ex.: propriedades
+  de armas mágicas, poderes como Crítico Brutal) e só valem quando
+  selecionados manualmente no diálogo de uso.
+
 ## [1.2.2] - 2026-08-25
 
 ### Corrigido

@@ -25,23 +25,34 @@
  *  No Tormenta20, a maioria dos bônus de crítico (tanto os intrínsecos da
  *  arma — ex.: armas mágicas — quanto os de poderes/talentos, como "Crítico
  *  Brutal") são implementados como Active Effects com a flag
- *  `flags.tormenta20.onuse = true`. Esses efeitos costumam vir com
- *  `disabled: true` por padrão e só "valem" para uma rolagem específica
- *  quando o jogador de fato os aplica naquele uso — o que o sistema já
- *  registra em `message.flags.tormenta20.onUseEffects`. Além disso, bônus de
- *  poderes/talentos ficam no item do poder (não na arma) e chegam ao ator
- *  via Active Effect com `transfer: true`, então também é preciso olhar os
- *  efeitos aplicáveis do ATOR, não só da arma.
+ *  `flags.tormenta20.onuse = true`. Além disso, bônus de poderes/talentos
+ *  costumam ficar no ATOR (não na arma), então também é preciso olhar os
+ *  efeitos aplicáveis do ator, não só da arma.
+ *
+ * Como decidimos se um efeito "on use" conta como fonte desta rolagem:
+ *  1. Ele "combina" com o contexto de ataque desta arma se tiver a flag
+ *     "Ataque" (aplica a qualquer arma) ou "Próprio Item" + estiver
+ *     anexado a ESTA arma, ou tiver "Itens Específico" preenchido.
+ *  2. Se combinar E estiver com "Aplicar Sempre" ligado (`!disabled`),
+ *     conta — isso replica exatamente a checagem que o próprio sistema faz
+ *     no fluxo de "uso rápido" (clique direto, sem abrir o diálogo de
+ *     configuração), que é o caminho usado na grande maioria das rolagens.
+ *  3. Senão, só conta se aparecer em `message.flags.tormenta20.onUseEffects`
+ *     — cobre efeitos que vêm desabilitados por padrão (comum em
+ *     propriedades de armas mágicas e em poderes como Crítico Brutal) e só
+ *     valem quando selecionados manualmente no diálogo de uso.
+ *  Não dá pra confiar só no passo 3: para efeitos que vivem direto no ator,
+ *  o sistema monta essa descrição a partir de `ActiveEffect#sourceName`,
+ *  que nem sempre bate com o nome do efeito — por isso o passo 2 existe
+ *  como sinal primário, mais confiável.
  *
  * Portanto, uma fonte só é listada se:
  *   (a) NÃO for um efeito "on use" e estiver habilitada agora (!disabled) —
- *       cobre tanto bônus permanentes quanto efeitos de duração que o
- *       jogador liga/desliga manualmente (ex.: um poder que dá +2 na
- *       margem até o fim do turno, ativado ao usar uma ação específica),
- *       seja na arma ou no ator (inclusive efeitos transferidos de outros
- *       itens, como poderes e talentos), OU
- *   (b) FOR um efeito "on use" e aparecer em `onUseEffects` desta mensagem
- *       (ou seja, foi de fato aplicado nesta rolagem específica).
+ *       cobre bônus permanentes, OU
+ *   (b) FOR um efeito "on use" que combina com o contexto de ataque desta
+ *       arma e está com "Aplicar Sempre" ligado, OU
+ *   (c) FOR um efeito "on use" que aparece em `onUseEffects` desta
+ *       mensagem (foi selecionado manualmente para esta rolagem).
  *
  * Limitações conhecidas (falha sempre de forma silenciosa, nunca altera a
  * rolagem original):
@@ -193,6 +204,21 @@ function changeMatchesStat(changeKey, statKey) {
 }
 
 /**
+ * Replica a mesma checagem que o sistema usa no fluxo de "uso rápido"
+ * (sem diálogo) para decidir se um efeito "on use" se aplica ao contexto de
+ * uma rolagem de ataque de arma: precisa ter a flag "Ataque" (aplica a
+ * qualquer arma), "Próprio Item" (aplica só ao item ao qual está anexado),
+ * ou "Itens Específico" preenchido.
+ */
+function matchesAttackContext(ef, item) {
+	const flags = ef.flags?.tormenta20 ?? {};
+	if (flags.attack) return true;
+	if (flags.self && ef.parent?.id === item.id) return true;
+	if (flags.items) return true; // replica o comportamento real do sistema (ver README)
+	return false;
+}
+
+/**
  * Monta a lista de fontes (nome + valor) que afetam a chave indicada
  * ("criticoM" ou "criticoX") NESTA rolagem específica.
  *
@@ -200,13 +226,23 @@ function changeMatchesStat(changeKey, statKey) {
  * aplicáveis do ator (inclusive transferidos de outros itens, como poderes
  * e talentos). Cada candidato só é considerado "fonte" desta rolagem se:
  *   - NÃO for um efeito "on use" (flags.tormenta20.onuse) e estiver
- *     habilitado agora (!disabled) — cobre bônus permanentes e também
- *     efeitos de duração que o jogador liga/desliga manualmente (ex.:
- *     "Tiro de Abate", ativado ao usar a ação Mirar e válido até o fim do
- *     turno); OU
- *   - FOR um efeito "on use" e aparecer em `onUseEffects` desta mensagem
- *     (ou seja, o sistema registrou que foi de fato aplicado nesta
- *     rolagem).
+ *     habilitado agora (!disabled) — cobre bônus permanentes; OU
+ *   - FOR um efeito "on use", combinar com o contexto de ataque desta arma
+ *     (`matchesAttackContext`) e estiver com "Aplicar Sempre" ligado
+ *     (!disabled) — replica exatamente a checagem que o sistema faz no
+ *     fluxo de uso rápido (sem diálogo), que é o caminho usado na grande
+ *     maioria das rolagens; OU
+ *   - FOR um efeito "on use" que apareceu em `onUseEffects` desta mensagem
+ *     — cobre o caso em que o efeito vem desabilitado por padrão (ex.:
+ *     propriedades de armas mágicas, poderes como Crítico Brutal) e só foi
+ *     selecionado manualmente no diálogo de uso para esta rolagem
+ *     específica.
+ *
+ * Não dá pra confiar só no casamento de texto contra `onUseEffects` porque,
+ * para efeitos que vivem direto no ator (não num item), o sistema monta
+ * essa descrição a partir de `ActiveEffect#sourceName` — que nem sempre
+ * bate com o nome do efeito — então usamos a checagem direta acima como
+ * sinal primário e o casamento de nome como reforço.
  *
  * @param {Item} item                Item vivo (a arma) usado no ataque
  * @param {string[]} appliedNames    Descrições dos aprimoramentos/efeitos
@@ -230,12 +266,16 @@ function getSourcesFor(item, appliedNames, statKey) {
 	const sources = [];
 	for (const ef of candidates.values()) {
 		const isOnUse = !!ef.flags?.tormenta20?.onuse;
-		const wasAppliedThisRoll = appliedNames.some((desc) => desc && ef.name && desc.includes(ef.name));
 
-		// Efeito permanente (não "on use"): só conta se estiver ativo agora.
-		// Efeito "on use": só conta se o sistema registrou que foi aplicado
-		// especificamente nesta rolagem.
-		const counts = isOnUse ? wasAppliedThisRoll : !ef.disabled;
+		let counts;
+		if (!isOnUse) {
+			// Efeito permanente: conta se estiver ativo agora.
+			counts = !ef.disabled;
+		} else {
+			const alwaysApplies = matchesAttackContext(ef, item) && !ef.disabled;
+			const wasAppliedThisRoll = appliedNames.some((desc) => desc && ef.name && desc.includes(ef.name));
+			counts = alwaysApplies || wasAppliedThisRoll;
+		}
 		if (!counts) continue;
 
 		for (const change of ef.changes ?? []) {
