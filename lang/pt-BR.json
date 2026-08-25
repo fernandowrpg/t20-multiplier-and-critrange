@@ -6,6 +6,16 @@
     "SettingShowLabel": "Mostrar margem de ameaça e multiplicador",
     "SettingShowHint": "Exibe, junto da rolagem de ataque no chat, a margem de ameaça e o multiplicador de crítico da arma usada.",
     "SettingHighlightLabel": "Destacar quando a ameaça for atingida",
-    "SettingHighlightHint": "Adiciona um destaque visual quando o resultado natural do d20 estiver dentro da margem de ameaça (possível crítico)."
+    "SettingHighlightHint": "Adiciona um destaque visual quando o resultado natural do d20 estiver dentro da margem de ameaça (possível crítico).",
+    "SettingSourcesLabel": "Mostrar fontes ao passar o mouse",
+    "SettingSourcesHint": "Ao passar o mouse (ou focar) na margem de ameaça ou no multiplicador, mostra quais aprimoramentos/efeitos da arma estão modificando cada um.",
+    "TooltipTitleThreat": "Fontes que modificam a Margem de Ameaça",
+    "TooltipTitleMultiplier": "Fontes que modificam o Multiplicador de Crítico",
+    "TooltipFinalThreat": "Valor final nesta rolagem: {range}",
+    "TooltipFinalMultiplier": "Valor final nesta rolagem: ×{mult}",
+    "NoSources": "Nenhuma fonte adicional — valor base da arma.",
+    "SourceSetsTo": "define para {value}",
+    "SourceUpgradeTo": "aumenta o dado para {value}",
+    "SourceDowngradeTo": "reduz o dado para {value}"
   }
 }

@@ -6,6 +6,16 @@
     "SettingShowLabel": "Show threat range and multiplier",
     "SettingShowHint": "Displays the weapon's threat range and critical multiplier next to attack rolls in chat.",
     "SettingHighlightLabel": "Highlight when threat range is hit",
-    "SettingHighlightHint": "Adds a visual highlight when the natural d20 result falls within the threat range (possible critical)."
+    "SettingHighlightHint": "Adds a visual highlight when the natural d20 result falls within the threat range (possible critical).",
+    "SettingSourcesLabel": "Show sources on hover",
+    "SettingSourcesHint": "When hovering (or focusing) the threat range or multiplier, shows which weapon upgrades/effects are modifying each one.",
+    "TooltipTitleThreat": "Sources modifying the Threat Range",
+    "TooltipTitleMultiplier": "Sources modifying the Critical Multiplier",
+    "TooltipFinalThreat": "Final value for this roll: {range}",
+    "TooltipFinalMultiplier": "Final value for this roll: ×{mult}",
+    "NoSources": "No additional sources — weapon's base value.",
+    "SourceSetsTo": "sets to {value}",
+    "SourceUpgradeTo": "upgrades the die to {value}",
+    "SourceDowngradeTo": "downgrades the die to {value}"
   }
 }

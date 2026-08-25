@@ -11,9 +11,20 @@ Quando o resultado natural do d20 cai dentro da margem de ameaça, a rolagem
 recebe um destaque visual (⚡ Ameaça de Crítico!) — isso pode ser desligado
 nas configurações.
 
+**Novo:** ao passar o mouse (ou focar via teclado) em cima da margem de
+ameaça ou do multiplicador, aparece um tooltip listando **cada fonte** que
+está modificando aquele valor — por exemplo, o aprimoramento de arma
+"Preciso" (-1 na margem) ou "Maciço" (+1 no multiplicador), ou qualquer
+outro Active Effect que tenha `criticoM`/`criticoX` como alvo.
+
 O módulo **não modifica o sistema**: ele só lê os dados que a própria arma já
-guarda (`criticoM` e `criticoX`) e insere um pequeno bloco de texto no card
-de chat já existente.
+guarda (`criticoM`, `criticoX` e seus Active Effects) e insere um pequeno
+bloco de texto — com tooltip — no card de chat já existente.
+
+> **Limitações do tooltip de fontes:** ele lista Active Effects persistentes
+> na arma (aprimoramentos nativos e efeitos criados manualmente). Ele não
+> rastreia bônus vindos da munição equipada, nem ajustes digitados
+> manualmente em campos avulsos do diálogo de uso do item.
 
 ## Instalação (jogadores/mestres)
 
@@ -38,6 +49,7 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
 
 - **Mostrar margem de ameaça e multiplicador** (ligado por padrão)
 - **Destacar quando a ameaça for atingida** (ligado por padrão)
+- **Mostrar fontes ao passar o mouse** (ligado por padrão)
 
 ## Como funciona
 
@@ -53,6 +65,14 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
 - Se o sistema Tormenta20 mudar esses nomes de campo em uma atualização
   futura, o módulo apenas deixa de mostrar a informação extra — não quebra a
   rolagem original.
+- Para o tooltip de fontes, o módulo resolve o item "vivo" a partir dos
+  atributos `data-actor-id`/`data-item-id` já presentes no card, e percorre
+  `item.effects` (Active Effects do próprio item) procurando mudanças cuja
+  chave seja `criticoM`/`criticoX` (convenção interna usada pelos
+  aprimoramentos de arma do T20, como Maciço/Preciso) ou
+  `system.criticoM`/`system.criticoX` (caso o efeito tenha sido criado pelo
+  editor padrão de Active Effects do Foundry). Efeitos desabilitados são
+  ignorados.
 
 ## Publicando uma nova versão (para o mantenedor)
 

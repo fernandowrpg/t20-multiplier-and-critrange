@@ -22,3 +22,73 @@
 	color: #006c00;
 	font-weight: bold;
 }
+
+/* Indica visualmente que o badge tem informação extra ao passar o mouse */
+.t20mc-info .t20mc-badge.t20mc-hoverable {
+	cursor: help;
+	border-bottom-style: dashed;
+	text-decoration: underline dotted;
+	text-underline-offset: 2px;
+}
+
+.t20mc-info .t20mc-badge.t20mc-hoverable:hover,
+.t20mc-info .t20mc-badge.t20mc-hoverable:focus-visible {
+	background: rgba(127, 127, 127, 0.28);
+	outline: none;
+}
+
+/* Tooltip flutuante (elemento único, reaproveitado, anexado ao <body>) */
+.t20mc-floating-tooltip {
+	position: fixed;
+	z-index: 10000;
+	max-width: 260px;
+	background: #23211f;
+	color: #f0f0e0;
+	border: 1px solid #6b6355;
+	border-radius: 4px;
+	padding: 6px 8px;
+	font-size: 11px;
+	line-height: 1.4;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+	pointer-events: none;
+}
+
+.t20mc-floating-tooltip .t20mc-tooltip-title {
+	font-weight: bold;
+	margin-bottom: 3px;
+	color: #ffd76b;
+}
+
+.t20mc-floating-tooltip .t20mc-source-list {
+	list-style: none;
+	margin: 0 0 4px 0;
+	padding: 0;
+}
+
+.t20mc-floating-tooltip .t20mc-source-list li {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 1px 0;
+}
+
+.t20mc-floating-tooltip .t20mc-source-name {
+	opacity: 0.9;
+}
+
+.t20mc-floating-tooltip .t20mc-source-value {
+	font-weight: bold;
+	white-space: nowrap;
+}
+
+.t20mc-floating-tooltip .t20mc-source-none {
+	opacity: 0.75;
+	font-style: italic;
+}
+
+.t20mc-floating-tooltip .t20mc-tooltip-final {
+	border-top: 1px solid rgba(255, 255, 255, 0.2);
+	margin-top: 3px;
+	padding-top: 3px;
+	opacity: 0.85;
+}

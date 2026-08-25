@@ -3,7 +3,7 @@
   "name": "t20-multiplier-and-critrange",
   "title": "T20 — Margem de Ameaça e Multiplicador de Crítico",
   "description": "Para o sistema Tormenta20: exibe no chat, junto da rolagem de ataque, a margem de ameaça (crítico) e o multiplicador de crítico da arma usada.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "compatibility": {
     "minimum": "11",
     "verified": "13"
