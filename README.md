@@ -66,13 +66,22 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
   futura, o módulo apenas deixa de mostrar a informação extra — não quebra a
   rolagem original.
 - Para o tooltip de fontes, o módulo resolve o item "vivo" a partir dos
-  atributos `data-actor-id`/`data-item-id` já presentes no card, e percorre
-  `item.effects` (Active Effects do próprio item) procurando mudanças cuja
-  chave seja `criticoM`/`criticoX` (convenção interna usada pelos
-  aprimoramentos de arma do T20, como Maciço/Preciso) ou
-  `system.criticoM`/`system.criticoX` (caso o efeito tenha sido criado pelo
-  editor padrão de Active Effects do Foundry). Efeitos desabilitados são
-  ignorados.
+  atributos `data-actor-id`/`data-item-id` já presentes no card, e monta a
+  lista de fontes a partir de dois grupos de Active Effects:
+  1. **Efeitos permanentes** (sem a flag `tormenta20.onuse`) que estão
+     ativos (`disabled: false`) na própria arma.
+  2. **Efeitos "on use"** — da arma e de poderes/talentos do ator,
+     incluindo os transferidos via Active Effect (`transfer: true`) — que
+     o próprio sistema já registrou como aplicados **naquela rolagem
+     específica**, lendo `message.flags.tormenta20.onUseEffects`.
+  O segundo grupo é necessário porque a maioria dos bônus de crítico do
+  conteúdo oficial (armas mágicas, poderes como Crítico Brutal) usa o
+  padrão "on use": o Active Effect fica com `disabled: true` guardado e só
+  vale para uma rolagem quando o sistema registra que foi aplicado naquele
+  uso específico — olhar só `!disabled` no efeito não captura isso.
+  Em ambos os casos, o change do efeito precisa ter como alvo `criticoM`/
+  `criticoX` (convenção interna do T20) ou `system.criticoM`/
+  `system.criticoX` (efeito criado pelo editor padrão do Foundry).
 
 ## Publicando uma nova versão (para o mantenedor)
 

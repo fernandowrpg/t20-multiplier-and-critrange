@@ -3,32 +3,48 @@
  *
  * Este módulo NÃO modifica o sistema Tormenta20. Ele lê os dados que o
  * próprio sistema já grava na mensagem de chat quando uma arma é usada, e
- * complementa com uma consulta ao item "vivo" para listar as fontes (Active
- * Effects) que alteram a margem de ameaça e o multiplicador de crítico.
+ * complementa com uma consulta ao item/ator "vivos" para listar as fontes
+ * (Active Effects) que alteram a margem de ameaça e o multiplicador de
+ * crítico NESSA rolagem específica.
  *
  * Dados lidos da mensagem:
- *  - message.flags.tormenta20.itemData.criticoM  -> margem de ameaça final usada na rolagem
- *  - message.flags.tormenta20.itemData.criticoX  -> multiplicador de crítico final usado na rolagem
- *  - message.rolls[n].options.type === "attack"  -> identifica a rolagem de ataque
- *  - message.rolls[n].options.title              -> nome da rolagem (ex.: "Ataque"),
- *                                                     usado para casar com `.roll[data-roll-title="..."]`
+ *  - message.flags.tormenta20.itemData.criticoM     -> margem de ameaça final usada na rolagem
+ *  - message.flags.tormenta20.itemData.criticoX     -> multiplicador de crítico final usado na rolagem
+ *  - message.flags.tormenta20.onUseEffects          -> lista de aprimoramentos/efeitos "on use"
+ *                                                       que foram de fato aplicados nesta rolagem
+ *                                                       (cada item tem `description`, que é o nome
+ *                                                       do efeito, ou "Arma - Efeito")
+ *  - message.rolls[n].options.type === "attack"      -> identifica a rolagem de ataque
+ *  - message.rolls[n].options.title                  -> nome da rolagem (ex.: "Ataque"), usado
+ *                                                       para casar com `.roll[data-roll-title="..."]`
  *
- * Dados lidos do card (para resolver o item "vivo" e suas fontes):
+ * Dados lidos do card (para resolver o item/ator "vivos"):
  *  - data-actor-id / data-item-id no elemento `.chat-card`
  *
- * Fontes (tooltip):
- *  - Percorre `item.effects` (Active Effects do próprio item) procurando
- *    changes com key "criticoM"/"criticoX" (convenção interna do T20, usada
- *    pelos aprimoramentos de arma como "Maciço"/"Preciso") ou
- *    "system.criticoM"/"system.criticoX" (Active Effects criados pelo editor
- *    padrão do Foundry). Efeitos desabilitados são ignorados.
+ * Por que não basta olhar `item.effects` com `!disabled`:
+ *  No Tormenta20, a maioria dos bônus de crítico (tanto os intrínsecos da
+ *  arma — ex.: armas mágicas — quanto os de poderes/talentos, como "Crítico
+ *  Brutal") são implementados como Active Effects com a flag
+ *  `flags.tormenta20.onuse = true`. Esses efeitos costumam vir com
+ *  `disabled: true` por padrão e só "valem" para uma rolagem específica
+ *  quando o jogador de fato os aplica naquele uso — o que o sistema já
+ *  registra em `message.flags.tormenta20.onUseEffects`. Além disso, bônus de
+ *  poderes/talentos ficam no item do poder (não na arma) e chegam ao ator
+ *  via Active Effect com `transfer: true`, então também é preciso olhar os
+ *  efeitos aplicáveis do ATOR, não só da arma.
+ *
+ * Portanto, uma fonte só é listada se:
+ *   (a) NÃO for um efeito "on use" e não estiver desabilitada (bônus
+ *       permanente e sempre ativo), OU
+ *   (b) FOR um efeito "on use" e aparecer em `onUseEffects` desta mensagem
+ *       (ou seja, foi de fato aplicado nesta rolagem específica).
  *
  * Limitações conhecidas (falha sempre de forma silenciosa, nunca altera a
  * rolagem original):
  *  - Não rastreia bônus vindos da munição equipada (upgrades de "ammo"), só
- *    da arma em si.
+ *    da arma e dos efeitos aplicáveis do ator.
  *  - Não rastreia ajustes digitados manualmente no diálogo de uso (campos
- *    "extra" avulsos), só Active Effects persistentes no item.
+ *    "extra" avulsos, sem Active Effect por trás).
  *  - Se o sistema mudar os nomes desses campos numa atualização futura, o
  *    módulo só deixa de mostrar a informação extra.
  */
@@ -40,9 +56,9 @@ const SETTING_ENABLED = "enabled";
 const SETTING_HIGHLIGHT = "highlightThreat";
 const SETTING_SOURCES = "showSources";
 
-const CRITICO_KEYS = {
-	criticoM: ["criticoM", "system.criticoM"],
-	criticoX: ["criticoX", "system.criticoX"]
+const STAT_KEYS = {
+	criticoM: "criticoM",
+	criticoX: "criticoX"
 };
 
 Hooks.once("init", () => {
@@ -75,7 +91,7 @@ Hooks.once("init", () => {
 });
 
 /* -------------------------------------------- */
-/*  Helpers                                      */
+/*  Helpers gerais                               */
 /* -------------------------------------------- */
 
 function cssEscape(value) {
@@ -83,10 +99,6 @@ function cssEscape(value) {
 	return String(value).replace(/["\\]/g, "\\$&");
 }
 
-/**
- * Escape simples de HTML (não depende de nenhuma API interna do Foundry,
- * que pode variar entre versões).
- */
 function escapeHTML(value) {
 	return String(value)
 		.replace(/&/g, "&amp;")
@@ -129,6 +141,22 @@ function resolveLiveItem(root) {
 }
 
 /**
+ * Retorna todos os Active Effects "aplicáveis" de um ator, incluindo os
+ * transferidos de itens (poderes, talentos, equipamentos...), de forma
+ * compatível com diferentes versões do Foundry.
+ */
+function getApplicableActorEffects(actor) {
+	if (!actor) return [];
+	try {
+		if (typeof actor.allApplicableEffects === "function") return Array.from(actor.allApplicableEffects());
+		if (Array.isArray(actor.appliedEffects)) return actor.appliedEffects;
+	} catch (err) {
+		console.warn(`${MODULE_ID} | Falha ao obter efeitos aplicáveis do ator:`, err);
+	}
+	return Array.from(actor.effects ?? []);
+}
+
+/**
  * Descreve o modo de uma mudança de Active Effect em texto curto.
  */
 function describeChange(mode, value) {
@@ -151,21 +179,54 @@ function describeChange(mode, value) {
 }
 
 /**
- * Procura, entre os Active Effects (não desabilitados) do item, todos que
- * alteram a chave indicada ("criticoM" ou "criticoX").
+ * Um change de Active Effect "bate" com a chave curta (criticoM/criticoX)
+ * tanto se for exatamente igual quanto se for um caminho completo terminado
+ * nela (ex.: "system.criticoM").
+ */
+function changeMatchesStat(changeKey, statKey) {
+	if (typeof changeKey !== "string") return false;
+	return changeKey === statKey || changeKey.endsWith(`.${statKey}`);
+}
+
+/**
+ * Monta a lista de fontes (nome + valor) que afetam a chave indicada
+ * ("criticoM" ou "criticoX") NESTA rolagem específica.
+ *
+ * @param {Item} item                Item vivo (a arma) usado no ataque
+ * @param {string[]} appliedNames    Descrições dos aprimoramentos/efeitos
+ *                                   que o próprio sistema registrou como
+ *                                   aplicados nesta rolagem
+ *                                   (message.flags.tormenta20.onUseEffects)
+ * @param {string} statKey           "criticoM" ou "criticoX"
  * @returns {Array<{name: string, text: string}>}
  */
-function getSourcesFor(item, statKey) {
-	if (!item?.effects) return [];
-	const keys = CRITICO_KEYS[statKey] ?? [statKey];
-	const sources = [];
+function getSourcesFor(item, appliedNames, statKey) {
+	if (!item) return [];
 
-	for (const effect of item.effects) {
-		if (effect.disabled) continue;
-		for (const change of effect.changes ?? []) {
-			if (!keys.includes(change.key)) continue;
+	const candidates = new Map();
+	for (const ef of item.effects ?? []) {
+		candidates.set(ef.uuid ?? ef.id ?? ef.name, ef);
+	}
+	for (const ef of getApplicableActorEffects(item.actor)) {
+		if (!ef.flags?.tormenta20?.onuse) continue; // efeitos genéricos do ator não são o foco aqui
+		candidates.set(ef.uuid ?? ef.id ?? ef.name, ef);
+	}
+
+	const sources = [];
+	for (const ef of candidates.values()) {
+		const isOnUse = !!ef.flags?.tormenta20?.onuse;
+		const wasAppliedThisRoll = appliedNames.some((desc) => desc && ef.name && desc.includes(ef.name));
+
+		// Efeito permanente (não "on use"): só conta se estiver ativo agora.
+		// Efeito "on use": só conta se o sistema registrou que foi aplicado
+		// especificamente nesta rolagem.
+		const counts = isOnUse ? wasAppliedThisRoll : !ef.disabled;
+		if (!counts) continue;
+
+		for (const change of ef.changes ?? []) {
+			if (!changeMatchesStat(change.key, statKey)) continue;
 			sources.push({
-				name: effect.name ?? effect.label ?? game.i18n.localize("Unknown"),
+				name: ef.name ?? ef.label ?? game.i18n.localize("Unknown"),
 				text: describeChange(change.mode, change.value)
 			});
 		}
@@ -244,7 +305,7 @@ function attachTooltip(badgeEl, { titleText, sources, finalValueText }) {
 /*  Injeção no card de chat                      */
 /* -------------------------------------------- */
 
-function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item, showSources }) {
+function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item, appliedNames, showSources }) {
 	if (!rollElement || rollElement.querySelector(".t20mc-info")) return;
 
 	const range = criticoM >= 20 ? "20" : `${criticoM}–20`;
@@ -272,14 +333,14 @@ function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item,
 	}
 
 	if (showSources && item) {
-		const sourcesM = getSourcesFor(item, "criticoM");
+		const sourcesM = getSourcesFor(item, appliedNames, STAT_KEYS.criticoM);
 		attachTooltip(rangeBadge, {
 			titleText: game.i18n.localize("T20MC.TooltipTitleThreat"),
 			sources: sourcesM,
 			finalValueText: game.i18n.format("T20MC.TooltipFinalThreat", { range })
 		});
 
-		const sourcesX = getSourcesFor(item, "criticoX");
+		const sourcesX = getSourcesFor(item, appliedNames, STAT_KEYS.criticoX);
 		attachTooltip(multBadge, {
 			titleText: game.i18n.localize("T20MC.TooltipTitleMultiplier"),
 			sources: sourcesX,
@@ -311,6 +372,9 @@ function processChatMessage(message, root) {
 	const showSources = game.settings.get(MODULE_ID, SETTING_SOURCES);
 
 	let item = null;
+	const onUseEffects = message.getFlag?.(SYSTEM_ID, "onUseEffects") ?? message.flags?.[SYSTEM_ID]?.onUseEffects ?? [];
+	const appliedNames = onUseEffects.map((e) => e?.description).filter(Boolean);
+
 	try {
 		item = showSources ? resolveLiveItem(root) : null;
 	} catch (err) {
@@ -334,7 +398,7 @@ function processChatMessage(message, root) {
 		const natural = typeof dieTerm?.total === "number" ? dieTerm.total : null;
 
 		try {
-			injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item, showSources });
+			injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item, appliedNames, showSources });
 		} catch (err) {
 			console.error(`${MODULE_ID} | Falha ao inserir informação de crítico:`, err);
 		}

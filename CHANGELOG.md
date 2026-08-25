@@ -3,6 +3,26 @@
 Todas as mudanças notáveis deste módulo são documentadas aqui.
 O formato segue, livremente, [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [1.2.0] - 2026-08-25
+
+### Corrigido
+
+- O tooltip de fontes não detectava bônus de crítico vindos de **poderes e
+  talentos** (ex.: Crítico Brutal) nem de **efeitos intrínsecos de armas
+  mágicas** que usam o padrão "on use" do sistema (a maioria dos bônus de
+  `criticoM`/`criticoX` no conteúdo oficial funciona assim: o Active Effect
+  fica com `disabled: true` "guardado" e só vale para uma rolagem específica
+  quando o sistema registra que foi aplicado naquele uso). O módulo olhava
+  só os efeitos da arma com `!disabled`, o que não cobria nenhum desses
+  casos reais.
+- Agora a lista de fontes é montada a partir de dois lugares:
+  1. Efeitos permanentes (não "on use") ativos na própria arma — sem mudança
+     de comportamento.
+  2. Efeitos "on use" (da arma **e** de poderes/talentos do ator, incluindo
+     os transferidos via Active Effect) que o próprio sistema registrou como
+     efetivamente aplicados **naquela rolagem específica**, usando o mesmo
+     registro que já aparece no card de chat (`onUseEffects`).
+
 ## [1.1.0] - 2026-08-25
 
 ### Adicionado
