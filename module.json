@@ -1,0 +1,50 @@
+{
+  "id": "t20-multiplier-and-critrange",
+  "name": "t20-multiplier-and-critrange",
+  "title": "T20 — Margem de Ameaça e Multiplicador de Crítico",
+  "description": "Para o sistema Tormenta20: exibe no chat, junto da rolagem de ataque, a margem de ameaça (crítico) e o multiplicador de crítico da arma usada.",
+  "version": "1.0.0",
+  "compatibility": {
+    "minimum": "11",
+    "verified": "13"
+  },
+  "authors": [
+    {
+      "name": "fernandowrpg",
+      "url": "https://github.com/fernandowrpg"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/main.css"
+  ],
+  "languages": [
+    {
+      "lang": "pt-BR",
+      "name": "Português (Brasil)",
+      "path": "lang/pt-BR.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "tormenta20",
+        "type": "system"
+      }
+    ]
+  },
+  "url": "https://github.com/fernandowrpg/t20-multiplier-and-critrange",
+  "manifest": "https://github.com/fernandowrpg/t20-multiplier-and-critrange/releases/latest/download/module.json",
+  "download": "https://github.com/fernandowrpg/t20-multiplier-and-critrange/releases/latest/download/module.zip",
+  "bugs": "https://github.com/fernandowrpg/t20-multiplier-and-critrange/issues",
+  "readme": "https://github.com/fernandowrpg/t20-multiplier-and-critrange/blob/main/README.md",
+  "license": "https://github.com/fernandowrpg/t20-multiplier-and-critrange/blob/main/LICENSE",
+  "changelog": "https://github.com/fernandowrpg/t20-multiplier-and-critrange/blob/main/CHANGELOG.md"
+}

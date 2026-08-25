@@ -1,0 +1,11 @@
+{
+  "T20MC": {
+    "ThreatRange": "Margem de Ameaça: {range}",
+    "Multiplier": "Multiplicador de Crítico: ×{mult}",
+    "ThreatHit": "⚡ Ameaça de Crítico!",
+    "SettingShowLabel": "Mostrar margem de ameaça e multiplicador",
+    "SettingShowHint": "Exibe, junto da rolagem de ataque no chat, a margem de ameaça e o multiplicador de crítico da arma usada.",
+    "SettingHighlightLabel": "Destacar quando a ameaça for atingida",
+    "SettingHighlightHint": "Adiciona um destaque visual quando o resultado natural do d20 estiver dentro da margem de ameaça (possível crítico)."
+  }
+}

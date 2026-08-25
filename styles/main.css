@@ -1,0 +1,24 @@
+.t20mc-info {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.t20mc-info .t20mc-badge {
+	font-size: 11px;
+	line-height: 1.4;
+	padding: 1px 6px;
+	border-radius: 3px;
+	background: rgba(127, 127, 127, 0.15);
+	border: 1px solid rgba(127, 127, 127, 0.35);
+	color: inherit;
+	white-space: nowrap;
+}
+
+.t20mc-info.t20mc-threat-hit .t20mc-badge-hit {
+	background: rgba(0, 140, 0, 0.18);
+	border-color: #006c00;
+	color: #006c00;
+	font-weight: bold;
+}

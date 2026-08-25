@@ -1,0 +1,11 @@
+{
+  "T20MC": {
+    "ThreatRange": "Threat range: {range}",
+    "Multiplier": "Critical multiplier: ×{mult}",
+    "ThreatHit": "⚡ Critical threat!",
+    "SettingShowLabel": "Show threat range and multiplier",
+    "SettingShowHint": "Displays the weapon's threat range and critical multiplier next to attack rolls in chat.",
+    "SettingHighlightLabel": "Highlight when threat range is hit",
+    "SettingHighlightHint": "Adds a visual highlight when the natural d20 result falls within the threat range (possible critical)."
+  }
+}
