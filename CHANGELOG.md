@@ -3,6 +3,16 @@
 Todas as mudanças notáveis deste módulo são documentadas aqui.
 O formato segue, livremente, [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [1.2.2] - 2026-08-25
+
+### Corrigido
+
+- Compatibilidade declarada em `module.json` ajustada para mínimo Foundry
+  v13 (era v11). Confirmado direto no `system.json` oficial do Tormenta20
+  (repositório GitLab, tag `v1.5.015`): o próprio sistema exige
+  `"minimum": "13"`, então declarar um mínimo menor no módulo não refletia
+  a realidade.
+
 ## [1.2.1] - 2026-08-25
 
 ### Corrigido
