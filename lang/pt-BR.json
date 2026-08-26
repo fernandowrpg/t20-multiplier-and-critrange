@@ -18,6 +18,8 @@
     "TooltipCalcNote": "(cálculo do módulo — pode não bater com o que o sistema aplicou)",
     "RealThreatBadge": "Margem real: {range}",
     "RealMultiplierBadge": "Multiplicador real: ×{mult}",
+    "DiagImplausible": "O cálculo bruto ({raw}) ficou fora de uma faixa plausível pra este campo e foi descartado. Provavelmente uma das fontes acima usa um Change Mode que não faz sentido aqui — 'Multiply' sobre criticoM/criticoX raramente é o que se quer; normalmente 'Add' com valor negativo/positivo representa melhor 'aumenta/diminui a margem'.",
+    "DiagCollapsed": "O cálculo bruto ({raw}) é diferente do valor final ({final}), mas como qualquer margem ≥ 20 é exibida como \"20\", isso não aparece como um badge separado. Vale conferir se alguma fonte acima devia usar 'Add' em vez de 'Multiply'.",
     "NoSources": "Nenhuma fonte adicional — valor base da arma.",
     "SourceSetsTo": "define para {value}",
     "SourceUpgradeTo": "aumenta o dado para {value}",

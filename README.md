@@ -63,6 +63,15 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
 - Verifica se a mensagem tem a flag `tormenta20.itemData` com os campos
   `criticoM`/`criticoX` (ou seja, é o card de uma arma) e se há uma rolagem
   marcada como `options.type === "attack"`.
+- Para a margem de ameaça exibida em cada rolagem, usa como fonte primária
+  `roll.dice[0].options.critical` — o valor que o próprio `d20Roll()` do
+  sistema grava direto no termo do d20 no momento daquele ataque específico
+  (a mesma informação que o Foundry usa nativamente pra colorir o dado como
+  "crítico" na tooltip padrão). Isso é mais granular que a flag
+  `itemData.criticoM` (compartilhada pela mensagem inteira) em cards com
+  mais de um ataque na mesma mensagem, como poderes tipo "Disparo Rápido" —
+  cada dado reflete a margem daquele ataque específico. A flag
+  `itemData.criticoM` continua servindo como fallback.
 - Insere um `<div class="t20mc-info">` com as informações dentro do elemento
   da rolagem correspondente (`.roll[data-roll-title="..."]`), sem alterar
   mais nada da mensagem.
@@ -108,7 +117,12 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
   de valor calculado só aparece quando o **texto exibido** diverge do valor
   real da rolagem — como qualquer margem ≥ 20 é exibida como "20", um
   cálculo de, digamos, 38 não gera um badge "diferente" mostrando "20" de
-  novo.
+  novo. Quando isso acontece (ou quando o cálculo bruto é descartado por
+  ficar fora de faixa), o **tooltip mostra um aviso explicando o motivo**
+  em vez de simplesmente não exibir nada — geralmente apontando pra um
+  `Change Mode` que não se encaixa bem no campo (ex.: `Multiply` sobre
+  `criticoM`/`criticoX`, quando o normal é `Add` com valor negativo/
+  positivo).
 
 > **Estado atual vs. estado no momento da rolagem.** O módulo lê os Active
 > Effects como eles estão **agora**, no momento em que você passa o mouse —

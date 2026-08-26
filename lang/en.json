@@ -18,6 +18,8 @@
     "TooltipCalcNote": "(module's own calculation — may not match what the system applied)",
     "RealThreatBadge": "Real range: {range}",
     "RealMultiplierBadge": "Real multiplier: ×{mult}",
+    "DiagImplausible": "The raw calculation ({raw}) fell outside a plausible range for this field and was discarded. One of the sources above likely uses a Change Mode that doesn't make sense here — 'Multiply' on criticoM/criticoX is rarely what's intended; 'Add' with a negative/positive value usually better represents 'increases/decreases the range'.",
+    "DiagCollapsed": "The raw calculation ({raw}) differs from the final value ({final}), but since any range >= 20 displays as \"20\", it doesn't show as a separate badge. Worth checking if one of the sources above should use 'Add' instead of 'Multiply'.",
     "NoSources": "No additional sources — weapon's base value.",
     "SourceSetsTo": "sets to {value}",
     "SourceUpgradeTo": "upgrades the die to {value}",

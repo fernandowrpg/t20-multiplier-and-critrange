@@ -8,7 +8,17 @@
  * crítico NESSA rolagem específica.
  *
  * Dados lidos da mensagem:
- *  - message.flags.tormenta20.itemData.criticoM     -> margem de ameaça final usada na rolagem
+ *  - message.rolls[n].dice[0].options.critical       -> margem de ameaça usada NAQUELE
+ *                                                        ataque específico, gravada pelo
+ *                                                        próprio d20Roll() do sistema direto
+ *                                                        no termo do dado (mesma info que o
+ *                                                        Foundry usa nativamente pra colorir
+ *                                                        o dado como "crítico"). Fonte primária:
+ *                                                        mais granular que itemData.criticoM em
+ *                                                        mensagens com mais de um ataque (ex.:
+ *                                                        Disparo Rápido).
+ *  - message.flags.tormenta20.itemData.criticoM     -> margem de ameaça final (fallback, caso o
+ *                                                       dado não carregue a opção acima)
  *  - message.flags.tormenta20.itemData.criticoX     -> multiplicador de crítico final usado na rolagem
  *  - message.flags.tormenta20.onUseEffects          -> lista de aprimoramentos/efeitos "on use"
  *                                                       que foram de fato aplicados nesta rolagem
@@ -394,6 +404,35 @@ function getBaseStatValue(item, statKey) {
 	return typeof derived === "number" ? derived : null;
 }
 
+/**
+ * Monta um texto de diagnóstico para o tooltip explicando por que NENHUM
+ * badge de "valor real" apareceu, mesmo havendo fontes detectadas — dois
+ * casos:
+ *  1. O cálculo bruto caiu fora de uma faixa plausível (ex.: `Multiply`
+ *     aplicado direto sobre `criticoM`, que produz números sem sentido
+ *     pra um limiar de d20) — o módulo descartou o resultado.
+ *  2. O cálculo bruto é diferente do valor final, mas os dois têm o MESMO
+ *     texto exibido (ex.: 34 e 20 exibem "20" igual, já que qualquer
+ *     margem >= 20 colapsa visualmente) — não dá pra mostrar um badge
+ *     "diferente" com texto idêntico ao original.
+ * Em ambos os casos, o motivo mais provável é um `Change Mode` que não faz
+ * muito sentido pro campo (`Multiply` sobre `criticoM`/`criticoX`
+ * raramente é o que se quer — `Add` com valor negativo/positivo é o que
+ * normalmente representa "aumenta/diminui a margem").
+ */
+function buildDiagnostic(rawValue, finalValue, plausibleValue, differs, sourceCount, isPlausibleFn) {
+	if (!sourceCount) return null; // sem fontes, nada a diagnosticar
+	if (!Number.isFinite(rawValue)) return null;
+
+	if (!isPlausibleFn(rawValue)) {
+		return game.i18n.format("T20MC.DiagImplausible", { raw: Math.round(rawValue * 100) / 100 });
+	}
+	if (plausibleValue !== null && !differs && rawValue !== finalValue) {
+		return game.i18n.format("T20MC.DiagCollapsed", { raw: Math.round(rawValue * 100) / 100, final: finalValue });
+	}
+	return null;
+}
+
 /* -------------------------------------------- */
 /*  Tooltip flutuante (singleton)                */
 /* -------------------------------------------- */
@@ -409,7 +448,7 @@ function ensureTooltip() {
 	return tooltipEl;
 }
 
-function buildTooltipHTML(titleText, sources, finalValueText, calculatedValueText) {
+function buildTooltipHTML(titleText, sources, finalValueText, calculatedValueText, diagnosticText) {
 	const items = sources.length
 		? sources.map((s) => `<li><span class="t20mc-source-name">${escapeHTML(s.name)}</span><span class="t20mc-source-value">${escapeHTML(s.text)}</span></li>`).join("")
 		: `<li class="t20mc-source-none">${escapeHTML(game.i18n.localize("T20MC.NoSources"))}</li>`;
@@ -419,10 +458,15 @@ function buildTooltipHTML(titleText, sources, finalValueText, calculatedValueTex
 		<div class="t20mc-tooltip-note">${escapeHTML(game.i18n.localize("T20MC.TooltipCalcNote"))}</div>`
 		: "";
 
+	const diagnosticHTML = diagnosticText
+		? `<div class="t20mc-tooltip-diagnostic">⚠ ${escapeHTML(diagnosticText)}</div>`
+		: "";
+
 	return `
 		<div class="t20mc-tooltip-title">${escapeHTML(titleText)}</div>
 		<ul class="t20mc-source-list">${items}</ul>
 		${calculatedHTML}
+		${diagnosticHTML}
 		<div class="t20mc-tooltip-final">${escapeHTML(finalValueText)}</div>
 	`;
 }
@@ -448,13 +492,13 @@ function positionTooltip(anchorEl) {
 	tip.style.top = `${top}px`;
 }
 
-function attachTooltip(badgeEl, { titleText, sources, finalValueText, calculatedValueText }) {
+function attachTooltip(badgeEl, { titleText, sources, finalValueText, calculatedValueText, diagnosticText }) {
 	badgeEl.classList.add("t20mc-hoverable");
 	badgeEl.setAttribute("tabindex", "0");
 
 	const show = () => {
 		const tip = ensureTooltip();
-		tip.innerHTML = buildTooltipHTML(titleText, sources, finalValueText, calculatedValueText);
+		tip.innerHTML = buildTooltipHTML(titleText, sources, finalValueText, calculatedValueText, diagnosticText);
 		positionTooltip(badgeEl);
 	};
 	const hide = () => {
@@ -511,12 +555,14 @@ function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item,
 		const calculatedRangeText = differsM
 			? game.i18n.format("T20MC.TooltipCalculatedThreat", { range: formatThreatRange(calculatedM) })
 			: null;
+		const diagnosticM = buildDiagnostic(rawCalculatedM, criticoM, calculatedM, differsM, sourcesM.length, isPlausibleThreatValue);
 
 		const tooltipConfigM = {
 			titleText: game.i18n.localize("T20MC.TooltipTitleThreat"),
 			sources: sourcesM,
 			finalValueText: game.i18n.format("T20MC.TooltipFinalThreat", { range }),
-			calculatedValueText: calculatedRangeText
+			calculatedValueText: calculatedRangeText,
+			diagnosticText: diagnosticM
 		};
 		attachTooltip(rangeBadge, tooltipConfigM);
 
@@ -539,12 +585,14 @@ function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item,
 		const calculatedMultText = differsX
 			? game.i18n.format("T20MC.TooltipCalculatedMultiplier", { mult: calculatedX })
 			: null;
+		const diagnosticX = buildDiagnostic(rawCalculatedX, criticoX, calculatedX, differsX, sourcesX.length, isPlausibleMultiplier);
 
 		const tooltipConfigX = {
 			titleText: game.i18n.localize("T20MC.TooltipTitleMultiplier"),
 			sources: sourcesX,
 			finalValueText: game.i18n.format("T20MC.TooltipFinalMultiplier", { mult: criticoX }),
-			calculatedValueText: calculatedMultText
+			calculatedValueText: calculatedMultText,
+			diagnosticText: diagnosticX
 		};
 		attachTooltip(multBadge, tooltipConfigX);
 
@@ -606,8 +654,18 @@ function processChatMessage(message, root) {
 		const dieTerm = roll.dice?.[0];
 		const natural = typeof dieTerm?.total === "number" ? dieTerm.total : null;
 
+		// O próprio d20Roll() do sistema grava a margem de ameaça usada
+		// direto no dado (d.options.critical), no momento exato daquela
+		// rolagem — é a mesma info que o Foundry usa nativamente pra
+		// colorir o dado como "crítico" na tooltip. É mais granular que a
+		// flag itemData.criticoM (compartilhada pela mensagem inteira):
+		// em mensagens com mais de um ataque (ex.: Disparo Rápido), cada
+		// dado carrega o valor específico daquele ataque. Usamos isso como
+		// fonte primária, com a flag como reforço/fallback.
+		const rollCriticoM = typeof dieTerm?.options?.critical === "number" ? dieTerm.options.critical : criticoM;
+
 		try {
-			injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item, appliedNames, showSources });
+			injectInfo(rollElement, { criticoM: rollCriticoM, criticoX, natural, highlight, item, appliedNames, showSources });
 		} catch (err) {
 			console.error(`${MODULE_ID} | Falha ao inserir informação de crítico:`, err);
 		}

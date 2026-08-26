@@ -3,6 +3,43 @@
 Todas as mudanças notáveis deste módulo são documentadas aqui.
 O formato segue, livremente, [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [1.5.0] - 2026-08-26
+
+### Melhorado
+
+- A margem de ameaça exibida (badge, destaque de "Ameaça de Crítico!" e
+  comparações do valor calculado) agora usa como fonte primária
+  `roll.dice[0].options.critical` — o valor que o próprio `d20Roll()` do
+  sistema grava direto no termo do d20 no momento exato daquele ataque
+  (confirmado no código-fonte oficial, `module/dice/dice.mjs`). É a mesma
+  informação que o Foundry usa nativamente para colorir o dado como
+  "crítico" na tooltip padrão da rolagem.
+- Isso é mais granular que a flag `itemData.criticoM` (compartilhada por
+  toda a mensagem): em cards com mais de um ataque na mesma mensagem
+  (ex.: poderes como "Disparo Rápido"), cada dado agora reflete a margem
+  específica daquele ataque, em vez de repetir o mesmo valor pra todos.
+  A flag `itemData.criticoM` continua sendo usada como fallback, caso o
+  dado não carregue essa opção por algum motivo.
+
+## [1.4.2] - 2026-08-26
+
+### Adicionado
+
+- O tooltip agora **avisa explicitamente** quando o cálculo de valor real
+  não gera um badge visível, em vez de simplesmente não mostrar nada. Dois
+  casos cobertos:
+  1. O cálculo bruto caiu fora de uma faixa plausível (ex.: `Multiply`
+     aplicado direto sobre `criticoM` produzindo um número como 34, que
+     não faz sentido como limiar de d20) — o valor foi descartado.
+  2. O cálculo bruto é diferente do valor final da rolagem, mas os dois
+     têm o **mesmo texto exibido** (ex.: 34 e 20 aparecem como "20" —
+     qualquer margem ≥ 20 colapsa visualmente), então nenhum badge
+     "diferente" faz sentido de mostrar.
+  Em ambos os casos, o aviso aponta o motivo mais provável: um `Change
+  Mode` que não se encaixa bem no campo (`Multiply` sobre `criticoM`/
+  `criticoX` raramente é o que se quer — `Add` com valor negativo/positivo
+  normalmente representa melhor "aumenta/diminui a margem").
+
 ## [1.4.1] - 2026-08-26
 
 ### Corrigido
