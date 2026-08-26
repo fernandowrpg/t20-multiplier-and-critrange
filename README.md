@@ -15,7 +15,11 @@ nas configurações.
 ameaça ou do multiplicador, aparece um tooltip listando **cada fonte** que
 está modificando aquele valor — por exemplo, o aprimoramento de arma
 "Preciso" (-1 na margem) ou "Maciço" (+1 no multiplicador), ou qualquer
-outro Active Effect que tenha `criticoM`/`criticoX` como alvo.
+outro Active Effect que tenha `criticoM`/`criticoX` como alvo. Se o valor
+calculado a partir dessas fontes divergir do valor que a rolagem realmente
+usou, um badge extra ("Margem real: X" / "Multiplicador real: ×X") aparece
+**direto na linha, sem precisar passar o mouse**, e o tooltip mostra o
+detalhamento completo da conta.
 
 O módulo **não modifica o sistema**: ele só lê os dados que a própria arma já
 guarda (`criticoM`, `criticoX` e seus Active Effects) e insere um pequeno
@@ -91,15 +95,29 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
   alvo `criticoM`/`criticoX` (convenção interna do T20) ou
   `system.criticoM`/`system.criticoX` (efeito criado pelo editor padrão do
   Foundry).
+- **Valor calculado:** a partir das fontes detectadas, o módulo aplica cada
+  change sobre o valor base da arma (lido de `item._source`, sem mutações
+  temporárias de rolagem), respeitando a prioridade de cada change e a
+  aritmética do modo (`Add` soma, `Multiply` multiplica, `Override`
+  substitui — `Upgrade`/`Downgrade`/`Custom` não têm uma semântica numérica
+  clara pra `criticoM`/`criticoX` neste sistema, então entram na lista de
+  fontes mas não entram na conta). Essa linha só aparece no tooltip quando
+  o resultado diverge do valor que a rolagem realmente usou.
 
-> **O tooltip mostra o que o módulo detecta, não recalcula a rolagem.** O
-> número final de margem/multiplicador exibido é sempre o que o próprio
-> sistema Tormenta20 calculou para aquela rolagem. Se uma fonte aparecer no
-> tooltip mas o valor final não refletir o ajuste dela, o efeito existe mas
-> **o sistema não o aplicou àquela rolagem** — vale conferir se as flags do
-> efeito (`attack`/`self`/`onuse`/"Aplicar Sempre") combinam com o contexto
-> daquela arma específica. Isso é uma configuração do efeito/poder em si,
-> não algo que este módulo controla.
+> **O tooltip mostra o que o módulo consegue detectar e calcular — não é a
+> mesma engine de rolagem do sistema.** O número "Valor final nesta
+> rolagem" é sempre o que o próprio Tormenta20 calculou de fato. Já a linha
+> "calculado pelas fontes acima" é uma conta que o módulo faz por conta
+> própria a partir dos Active Effects que encontrou, replicando a
+> aritmética de cada modo (`Add`/`Multiply`/`Override`) — ela só aparece
+> quando diverge do valor real da rolagem, exatamente pra chamar atenção
+> pra essa diferença. Uma divergência pode significar: (a) o módulo não
+> encontrou todas as fontes (ex.: bônus de munição, não rastreado), ou (b)
+> o `Change Mode` de algum efeito está configurado de um jeito que não faz
+> muito sentido pra aquele campo (ex.: `Multiply` direto sobre `criticoM` —
+> normalmente `Add` com um valor negativo é o que representa "aumenta a
+> margem de ameaça"). Vale a pena conferir o efeito na ficha quando isso
+> acontecer.
 
 ## Publicando uma nova versão (para o mantenedor)
 

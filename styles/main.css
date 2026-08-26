@@ -16,6 +16,13 @@
 	white-space: nowrap;
 }
 
+.t20mc-info .t20mc-badge.t20mc-badge-calculated {
+	background: rgba(255, 183, 0, 0.16);
+	border: 1px dashed #b8860b;
+	color: #8a6300;
+	font-weight: bold;
+}
+
 .t20mc-info.t20mc-threat-hit .t20mc-badge-hit {
 	background: rgba(0, 140, 0, 0.18);
 	border-color: #006c00;
@@ -84,6 +91,21 @@
 .t20mc-floating-tooltip .t20mc-source-none {
 	opacity: 0.75;
 	font-style: italic;
+}
+
+.t20mc-floating-tooltip .t20mc-tooltip-calculated {
+	border-top: 1px dashed rgba(255, 255, 255, 0.25);
+	margin-top: 4px;
+	padding-top: 4px;
+	color: #ffd76b;
+	font-weight: bold;
+}
+
+.t20mc-floating-tooltip .t20mc-tooltip-note {
+	font-size: 10px;
+	opacity: 0.65;
+	font-style: italic;
+	margin-top: 1px;
 }
 
 .t20mc-floating-tooltip .t20mc-tooltip-final {

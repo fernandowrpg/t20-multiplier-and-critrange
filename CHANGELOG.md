@@ -3,6 +3,38 @@
 Todas as mudanças notáveis deste módulo são documentadas aqui.
 O formato segue, livremente, [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [1.4.0] - 2026-08-25
+
+### Adicionado
+
+- O módulo agora **calcula** a margem de ameaça e o multiplicador de
+  crítico aplicando as fontes detectadas sobre o valor base da arma (lido
+  de `item._source`, sem mutações temporárias de rolagem), na ordem de
+  prioridade de cada change e respeitando a aritmética de cada modo (Add
+  soma, Multiply multiplica, Override substitui).
+- Quando esse valor calculado **diverge** do valor que a rolagem realmente
+  usou, um badge extra ("Margem real: X" / "Multiplicador real: ×X")
+  aparece **direto na linha, sem precisar passar o mouse** — é o "valor
+  real que precisa ser alcançado". O tooltip (ao passar o mouse ou focar)
+  continua mostrando o detalhamento completo: cada fonte, o valor
+  calculado e o valor que a rolagem de fato usou, lado a lado.
+- Quando o valor calculado bate com o valor registrado na rolagem, nenhum
+  badge extra aparece — só o tooltip com a lista de fontes, pra não
+  poluir o card com informação redundante.
+
+### Importante
+
+- O valor calculado é uma estimativa feita pelo **módulo**, replicando a
+  mesma aritmética que o sistema usa por change — não é uma segunda fonte
+  de verdade. Se ele divergir muito do valor final da rolagem (ex.: um
+  `Multiply` aplicado direto sobre `criticoM`, que normalmente deveria ser
+  `Add` para representar "aumenta a margem em X"), isso pode ser tanto uma
+  limitação do cálculo quanto um sinal de que o `Change Mode` do efeito em
+  questão está configurado de um jeito que não faz sentido para aquele
+  campo — vale a pena conferir o efeito na ficha.
+- Segue valendo a mesma limitação: não rastreia bônus de munição nem
+  ajustes avulsos do diálogo de uso sem Active Effect por trás.
+
 ## [1.3.0] - 2026-08-25
 
 ### Corrigido

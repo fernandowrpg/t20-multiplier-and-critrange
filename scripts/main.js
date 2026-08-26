@@ -129,6 +129,15 @@ function getAttackRolls(message) {
 }
 
 /**
+ * Formata um valor de criticoM como faixa de ameaça (ex.: 20 -> "20",
+ * 18 -> "18–20"). Valores acima de 20 também colapsam para "20" (não faz
+ * sentido ameaçar em algo > 20 num d20).
+ */
+function formatThreatRange(value) {
+	return value >= 20 ? "20" : `${value}–20`;
+}
+
+/**
  * Resolve o Item "vivo" a partir dos data-attributes do card, tentando o
  * ator do mundo primeiro e, se não achar (ex.: token não vinculado), os
  * tokens da cena atual.
@@ -250,9 +259,9 @@ function matchesAttackContext(ef, item) {
  *                                   aplicados nesta rolagem
  *                                   (message.flags.tormenta20.onUseEffects)
  * @param {string} statKey           "criticoM" ou "criticoX"
- * @returns {Array<{name: string, text: string}>}
+ * @returns {Array<{name: string, mode: number, value: *, priority: number}>}
  */
-function getSourcesFor(item, appliedNames, statKey) {
+function getMatchingChangesFor(item, appliedNames, statKey) {
 	if (!item) return [];
 
 	const candidates = new Map();
@@ -263,7 +272,7 @@ function getSourcesFor(item, appliedNames, statKey) {
 		candidates.set(ef.uuid ?? ef.id ?? ef.name, ef);
 	}
 
-	const sources = [];
+	const matches = [];
 	for (const ef of candidates.values()) {
 		const isOnUse = !!ef.flags?.tormenta20?.onuse;
 
@@ -280,13 +289,85 @@ function getSourcesFor(item, appliedNames, statKey) {
 
 		for (const change of ef.changes ?? []) {
 			if (!changeMatchesStat(change.key, statKey)) continue;
-			sources.push({
+			matches.push({
 				name: ef.name ?? ef.label ?? game.i18n.localize("Unknown"),
-				text: describeChange(change.mode, change.value)
+				mode: change.mode,
+				value: change.value,
+				priority: change.priority
 			});
 		}
 	}
-	return sources;
+	return matches;
+}
+
+/**
+ * Formata a lista de changes brutos para exibição no tooltip (nome + texto).
+ */
+function describeSources(changes) {
+	return changes.map((c) => ({ name: c.name, text: describeChange(c.mode, c.value) }));
+}
+
+/**
+ * Aplica os changes detectados sobre um valor base, na ordem de prioridade
+ * (igual ao Foundry: menor prioridade primeiro; quando não informada, usa o
+ * padrão do próprio Foundry de `modo * 10`), replicando a aritmética de cada
+ * modo (Add soma, Multiply multiplica, Override substitui). Modos Upgrade/
+ * Downgrade/Custom não têm semântica numérica clara para criticoM/criticoX
+ * neste sistema, então são ignorados no cálculo (mas continuam aparecendo
+ * normalmente na lista de fontes).
+ *
+ * IMPORTANTE: este é o cálculo que O MÓDULO faz a partir do que detectou —
+ * não é uma segunda fonte de verdade do sistema. Ver aviso no README/tooltip.
+ *
+ * @param {number} baseValue
+ * @param {Array<{mode:number, value:*, priority:number}>} changes
+ * @returns {number|null}  null se nenhum change numérico pôde ser aplicado
+ */
+function calculateFinalValue(baseValue, changes) {
+	if (typeof baseValue !== "number" || Number.isNaN(baseValue)) return null;
+	const MODES = CONST?.ACTIVE_EFFECT_MODES ?? { CUSTOM: 0, MULTIPLY: 1, ADD: 2, DOWNGRADE: 3, UPGRADE: 4, OVERRIDE: 5 };
+
+	const sorted = [...changes].sort((a, b) => {
+		const pa = a.priority ?? a.mode * 10;
+		const pb = b.priority ?? b.mode * 10;
+		return pa - pb;
+	});
+
+	let current = baseValue;
+	let applied = false;
+	for (const c of sorted) {
+		const num = Number(c.value);
+		if (!Number.isFinite(num)) continue;
+		switch (c.mode) {
+			case MODES.ADD:
+				current += num;
+				applied = true;
+				break;
+			case MODES.MULTIPLY:
+				current *= num;
+				applied = true;
+				break;
+			case MODES.OVERRIDE:
+				current = num;
+				applied = true;
+				break;
+			default:
+				break; // Upgrade/Downgrade/Custom: sem semântica numérica aqui
+		}
+	}
+	return applied ? current : baseValue;
+}
+
+/**
+ * Valor "base" da arma para uma chave (criticoM/criticoX), lido de
+ * `item._source` quando disponível (dado persistido, sem mutações
+ * temporárias de rolagem) — com fallback pro valor derivado atual.
+ */
+function getBaseStatValue(item, statKey) {
+	const sourceValue = item?._source?.system?.[statKey];
+	if (typeof sourceValue === "number") return sourceValue;
+	const derived = item?.system?.[statKey];
+	return typeof derived === "number" ? derived : null;
 }
 
 /* -------------------------------------------- */
@@ -304,14 +385,20 @@ function ensureTooltip() {
 	return tooltipEl;
 }
 
-function buildTooltipHTML(titleText, sources, finalValueText) {
+function buildTooltipHTML(titleText, sources, finalValueText, calculatedValueText) {
 	const items = sources.length
 		? sources.map((s) => `<li><span class="t20mc-source-name">${escapeHTML(s.name)}</span><span class="t20mc-source-value">${escapeHTML(s.text)}</span></li>`).join("")
 		: `<li class="t20mc-source-none">${escapeHTML(game.i18n.localize("T20MC.NoSources"))}</li>`;
 
+	const calculatedHTML = calculatedValueText
+		? `<div class="t20mc-tooltip-calculated">${escapeHTML(calculatedValueText)}</div>
+		<div class="t20mc-tooltip-note">${escapeHTML(game.i18n.localize("T20MC.TooltipCalcNote"))}</div>`
+		: "";
+
 	return `
 		<div class="t20mc-tooltip-title">${escapeHTML(titleText)}</div>
 		<ul class="t20mc-source-list">${items}</ul>
+		${calculatedHTML}
 		<div class="t20mc-tooltip-final">${escapeHTML(finalValueText)}</div>
 	`;
 }
@@ -337,13 +424,13 @@ function positionTooltip(anchorEl) {
 	tip.style.top = `${top}px`;
 }
 
-function attachTooltip(badgeEl, { titleText, sources, finalValueText }) {
+function attachTooltip(badgeEl, { titleText, sources, finalValueText, calculatedValueText }) {
 	badgeEl.classList.add("t20mc-hoverable");
 	badgeEl.setAttribute("tabindex", "0");
 
 	const show = () => {
 		const tip = ensureTooltip();
-		tip.innerHTML = buildTooltipHTML(titleText, sources, finalValueText);
+		tip.innerHTML = buildTooltipHTML(titleText, sources, finalValueText, calculatedValueText);
 		positionTooltip(badgeEl);
 	};
 	const hide = () => {
@@ -363,7 +450,7 @@ function attachTooltip(badgeEl, { titleText, sources, finalValueText }) {
 function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item, appliedNames, showSources }) {
 	if (!rollElement || rollElement.querySelector(".t20mc-info")) return;
 
-	const range = criticoM >= 20 ? "20" : `${criticoM}–20`;
+	const range = formatThreatRange(criticoM);
 	const isThreat = highlight && typeof natural === "number" && natural >= criticoM;
 
 	const info = document.createElement("div");
@@ -388,19 +475,57 @@ function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item,
 	}
 
 	if (showSources && item) {
-		const sourcesM = getSourcesFor(item, appliedNames, STAT_KEYS.criticoM);
-		attachTooltip(rangeBadge, {
+		const changesM = getMatchingChangesFor(item, appliedNames, STAT_KEYS.criticoM);
+		const sourcesM = describeSources(changesM);
+		const baseM = getBaseStatValue(item, STAT_KEYS.criticoM);
+		const calculatedM = calculateFinalValue(baseM, changesM);
+		const differsM = calculatedM !== null && calculatedM !== criticoM;
+		const calculatedRangeText = differsM
+			? game.i18n.format("T20MC.TooltipCalculatedThreat", { range: formatThreatRange(calculatedM) })
+			: null;
+
+		const tooltipConfigM = {
 			titleText: game.i18n.localize("T20MC.TooltipTitleThreat"),
 			sources: sourcesM,
-			finalValueText: game.i18n.format("T20MC.TooltipFinalThreat", { range })
-		});
+			finalValueText: game.i18n.format("T20MC.TooltipFinalThreat", { range }),
+			calculatedValueText: calculatedRangeText
+		};
+		attachTooltip(rangeBadge, tooltipConfigM);
 
-		const sourcesX = getSourcesFor(item, appliedNames, STAT_KEYS.criticoX);
-		attachTooltip(multBadge, {
+		// Badge visível (sem precisar passar o mouse) com o valor REAL que
+		// precisa ser alcançado, quando ele diverge do valor registrado.
+		if (differsM) {
+			const realRangeBadge = document.createElement("span");
+			realRangeBadge.className = "t20mc-badge t20mc-badge-calculated";
+			realRangeBadge.textContent = game.i18n.format("T20MC.RealThreatBadge", { range: formatThreatRange(calculatedM) });
+			attachTooltip(realRangeBadge, tooltipConfigM);
+			info.appendChild(realRangeBadge);
+		}
+
+		const changesX = getMatchingChangesFor(item, appliedNames, STAT_KEYS.criticoX);
+		const sourcesX = describeSources(changesX);
+		const baseX = getBaseStatValue(item, STAT_KEYS.criticoX);
+		const calculatedX = calculateFinalValue(baseX, changesX);
+		const differsX = calculatedX !== null && calculatedX !== criticoX;
+		const calculatedMultText = differsX
+			? game.i18n.format("T20MC.TooltipCalculatedMultiplier", { mult: calculatedX })
+			: null;
+
+		const tooltipConfigX = {
 			titleText: game.i18n.localize("T20MC.TooltipTitleMultiplier"),
 			sources: sourcesX,
-			finalValueText: game.i18n.format("T20MC.TooltipFinalMultiplier", { mult: criticoX })
-		});
+			finalValueText: game.i18n.format("T20MC.TooltipFinalMultiplier", { mult: criticoX }),
+			calculatedValueText: calculatedMultText
+		};
+		attachTooltip(multBadge, tooltipConfigX);
+
+		if (differsX) {
+			const realMultBadge = document.createElement("span");
+			realMultBadge.className = "t20mc-badge t20mc-badge-calculated";
+			realMultBadge.textContent = game.i18n.format("T20MC.RealMultiplierBadge", { mult: calculatedX });
+			attachTooltip(realMultBadge, tooltipConfigX);
+			info.appendChild(realMultBadge);
+		}
 	}
 
 	rollElement.appendChild(info);
