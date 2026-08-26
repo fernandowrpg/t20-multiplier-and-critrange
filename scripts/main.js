@@ -213,17 +213,23 @@ function changeMatchesStat(changeKey, statKey) {
 }
 
 /**
- * Replica a mesma checagem que o sistema usa no fluxo de "uso rápido"
- * (sem diálogo) para decidir se um efeito "on use" se aplica ao contexto de
- * uma rolagem de ataque de arma: precisa ter a flag "Ataque" (aplica a
- * qualquer arma), "Próprio Item" (aplica só ao item ao qual está anexado),
- * ou "Itens Específico" preenchido.
+ * Replica a mesma checagem que o sistema usa no fluxo de "uso rápido" (sem
+ * diálogo) para decidir se um efeito "on use" se aplica AUTOMATICAMENTE ao
+ * contexto de uma rolagem de ataque de arma. Confirmado direto no código
+ * oficial (module/documents/item.mjs, uso rápido):
+ *   active = active.filter((ef) => ef.flags.tormenta20[efType] || ef.flags.tormenta20.self);
+ * onde efType = "attack" para itens do tipo "arma". Importante: "Itens
+ * Específico" NÃO entra nessa checagem automática — esse campo só é usado
+ * para montar a lista de candidatos do diálogo de seleção manual
+ * (`validOnUseEffects`), não para decidir aplicação automática. Um efeito
+ * com apenas "Itens Específico" preenchido (sem "Ataque"/"Próprio Item")
+ * só deve ser considerado fonte se aparecer em `onUseEffects` da mensagem
+ * (seleção manual para aquela rolagem específica).
  */
 function matchesAttackContext(ef, item) {
 	const flags = ef.flags?.tormenta20 ?? {};
 	if (flags.attack) return true;
 	if (flags.self && ef.parent?.id === item.id) return true;
-	if (flags.items) return true; // replica o comportamento real do sistema (ver README)
 	return false;
 }
 
@@ -359,6 +365,24 @@ function calculateFinalValue(baseValue, changes) {
 }
 
 /**
+ * Um valor de margem de ameaça só faz sentido se for um número finito e
+ * >= 1 (é um limiar num d20 — abaixo de 1 não representa nada jogável).
+ * Valores >= 20 são válidos, só colapsam visualmente para "20" em
+ * `formatThreatRange`.
+ */
+function isPlausibleThreatValue(value) {
+	return Number.isFinite(value) && value >= 1;
+}
+
+/**
+ * Um multiplicador de crítico só faz sentido se for um número finito e
+ * positivo (>= 1).
+ */
+function isPlausibleMultiplier(value) {
+	return Number.isFinite(value) && value >= 1;
+}
+
+/**
  * Valor "base" da arma para uma chave (criticoM/criticoX), lido de
  * `item._source` quando disponível (dado persistido, sem mutações
  * temporárias de rolagem) — com fallback pro valor derivado atual.
@@ -478,8 +502,12 @@ function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item,
 		const changesM = getMatchingChangesFor(item, appliedNames, STAT_KEYS.criticoM);
 		const sourcesM = describeSources(changesM);
 		const baseM = getBaseStatValue(item, STAT_KEYS.criticoM);
-		const calculatedM = calculateFinalValue(baseM, changesM);
-		const differsM = calculatedM !== null && calculatedM !== criticoM;
+		const rawCalculatedM = calculateFinalValue(baseM, changesM);
+		const calculatedM = isPlausibleThreatValue(rawCalculatedM) ? rawCalculatedM : null;
+		// Compara pelo TEXTO exibido, não pelo número bruto: valores >= 20
+		// colapsam pro mesmo "20" em formatThreatRange, então um badge
+		// "diferente" que mostra o mesmo texto do original só confundiria.
+		const differsM = calculatedM !== null && formatThreatRange(calculatedM) !== range;
 		const calculatedRangeText = differsM
 			? game.i18n.format("T20MC.TooltipCalculatedThreat", { range: formatThreatRange(calculatedM) })
 			: null;
@@ -505,7 +533,8 @@ function injectInfo(rollElement, { criticoM, criticoX, natural, highlight, item,
 		const changesX = getMatchingChangesFor(item, appliedNames, STAT_KEYS.criticoX);
 		const sourcesX = describeSources(changesX);
 		const baseX = getBaseStatValue(item, STAT_KEYS.criticoX);
-		const calculatedX = calculateFinalValue(baseX, changesX);
+		const rawCalculatedX = calculateFinalValue(baseX, changesX);
+		const calculatedX = isPlausibleMultiplier(rawCalculatedX) ? rawCalculatedX : null;
 		const differsX = calculatedX !== null && calculatedX !== criticoX;
 		const calculatedMultText = differsX
 			? game.i18n.format("T20MC.TooltipCalculatedMultiplier", { mult: calculatedX })

@@ -3,6 +3,44 @@
 Todas as mudanças notáveis deste módulo são documentadas aqui.
 O formato segue, livremente, [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [1.4.1] - 2026-08-26
+
+### Corrigido
+
+- **Detecção super-inclusiva:** a checagem de "sempre aplica" tratava
+  qualquer efeito com o campo "Itens Específico" preenchido como incluído
+  automaticamente em toda rolagem de ataque. Confirmado direto no código
+  oficial que isso está errado: o filtro real do fluxo de "uso rápido" só
+  olha as flags "Ataque"/"Próprio Item" — "Itens Específico" só é usado
+  para montar a lista de candidatos do diálogo de seleção manual, nunca
+  para decidir aplicação automática. Efeitos que só tinham "Itens
+  Específico" preenchido agora só contam como fonte se aparecerem em
+  `onUseEffects` (ou seja, se tiverem sido de fato selecionados
+  manualmente para aquela rolagem).
+- **Badge "diferente" mostrando o mesmo texto:** como qualquer margem de
+  ameaça calculada acima de 20 colapsa visualmente para "20" (não existe
+  "21-20" num d20), um valor calculado de, por exemplo, 38 aparecia como
+  badge "Margem real: 20" — texto idêntico ao badge original, parecendo um
+  bug. Agora a comparação "diverge do valor real?" usa o **texto exibido**
+  (não o número bruto): se os dois mostrariam "20", nenhum badge extra
+  aparece.
+- **Valores sem sentido:** resultados calculados fora de uma faixa
+  plausível (margem < 1, multiplicador < 1) — sinal de que uma fonte foi
+  incluída incorretamente ou usa um `Change Mode` que não se aplica bem a
+  esses campos — agora são descartados silenciosamente em vez de exibidos.
+
+### Importante — limitação que segue existindo
+
+- O cálculo reflete o estado **atual** (no momento em que você passa o
+  mouse) dos Active Effects, não necessariamente o estado exato no momento
+  em que aquela rolagem específica aconteceu. Se um efeito com "Aplicar
+  Sempre" foi ligado/desligado, ou uma condição situacional (ex.: "contra
+  criaturas desprevenidas") foi avaliada manualmente pelo jogador na hora
+  do ataque, o módulo não tem como recuperar retroativamente qual era essa
+  condição no passado — ele só enxerga o que está configurado agora. Pra
+  conferir se a detecção está correta, o teste mais confiável é fazer uma
+  rolagem nova com as fontes já configuradas do jeito que devem valer.
+
 ## [1.4.0] - 2026-08-25
 
 ### Adicionado

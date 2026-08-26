@@ -76,18 +76,20 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
   Um efeito só conta como fonte desta rolagem se:
   1. **Não for "on use"** (sem a flag `tormenta20.onuse`) **e estiver
      habilitado agora** (`disabled: false`) — cobre bônus permanentes; OU
-  2. **For "on use", combinar com o contexto de ataque desta arma** (flag
-     "Ataque", ou "Próprio Item" estando anexado a ela, ou "Itens
-     Específico" preenchido) **e estiver com "Aplicar Sempre" ligado**
-     (`disabled: false`) — replica exatamente a checagem que o sistema faz
-     no fluxo de "uso rápido" (clique direto na arma, sem abrir o diálogo
-     de configuração), que é o caminho usado na grande maioria das
-     rolagens; OU
+  2. **For "on use" e combinar com o contexto de ataque desta arma** (flag
+     "Ataque", ou "Próprio Item" estando anexado a ela) **e estiver com
+     "Aplicar Sempre" ligado** (`disabled: false`) — replica exatamente a
+     checagem que o sistema faz no fluxo de "uso rápido" (clique direto na
+     arma, sem abrir o diálogo de configuração), que é o caminho usado na
+     grande maioria das rolagens. **"Itens Específico" não entra nessa
+     checagem** — confirmado no código oficial, esse campo só serve pra
+     montar a lista de candidatos do diálogo de seleção manual; OU
   3. **For "on use" e aparecer em `message.flags.tormenta20.onUseEffects`**
      — cobre efeitos que vêm com `disabled: true` por padrão (comum em
      propriedades de armas mágicas e em poderes como Crítico Brutal) e só
      valem quando selecionados manualmente no diálogo de uso, para aquela
-     rolagem específica.
+     rolagem específica — inclusive os que só têm "Itens Específico"
+     preenchido, sem "Ataque"/"Próprio Item".
   O passo 3 sozinho não é confiável para efeitos que vivem direto no ator:
   o sistema monta essa descrição a partir de `ActiveEffect#sourceName`, que
   nem sempre bate com o nome do efeito — por isso o passo 2 existe como
@@ -101,8 +103,22 @@ Em *Configurar Módulos* (por jogador, cada um pode ajustar o próprio):
   aritmética do modo (`Add` soma, `Multiply` multiplica, `Override`
   substitui — `Upgrade`/`Downgrade`/`Custom` não têm uma semântica numérica
   clara pra `criticoM`/`criticoX` neste sistema, então entram na lista de
-  fontes mas não entram na conta). Essa linha só aparece no tooltip quando
-  o resultado diverge do valor que a rolagem realmente usou.
+  fontes mas não entram na conta). Valores calculados fora de uma faixa
+  plausível (margem < 1, multiplicador < 1) são descartados. O badge/linha
+  de valor calculado só aparece quando o **texto exibido** diverge do valor
+  real da rolagem — como qualquer margem ≥ 20 é exibida como "20", um
+  cálculo de, digamos, 38 não gera um badge "diferente" mostrando "20" de
+  novo.
+
+> **Estado atual vs. estado no momento da rolagem.** O módulo lê os Active
+> Effects como eles estão **agora**, no momento em que você passa o mouse —
+> não existe um jeito de recuperar retroativamente se um efeito com
+> "Aplicar Sempre" estava ligado, ou se uma condição situacional (ex.:
+> "contra criaturas desprevenidas") foi de fato atendida, no exato momento
+> daquela rolagem específica. Se você alterar um efeito depois do ataque,
+> o tooltip de uma mensagem antiga vai refletir o estado novo, não o antigo.
+> Pra conferir se a detecção está batendo, o teste mais confiável é fazer
+> uma rolagem nova com as fontes já configuradas do jeito que devem valer.
 
 > **O tooltip mostra o que o módulo consegue detectar e calcular — não é a
 > mesma engine de rolagem do sistema.** O número "Valor final nesta
